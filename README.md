@@ -7,6 +7,15 @@ Mô phỏng một **trạm phân loại sản phẩm theo màu**:
 
 ---
 
+## 👥 Sinh viên thực hiện
+
+| STT | Họ và tên |
+|:-:|---|
+| 1 | Lại Đỗ Minh Quân |
+| 2 | Nguyễn Vũ Thanh |
+| 3 | Hồ Ấn Triệu |
+| 4 | Nguyễn Thị Thủy Tiên |
+
 ## 1. Kiến trúc
 
 ```
@@ -94,6 +103,22 @@ python camera.py
 - Gửi kèm **toạ độ tâm vật** (đổi sang mm nhờ hiệu chuẩn camera) để PLC hoặc robot tự gắp. Gửi `target_bin = none` khi có lỗi.
 - Phía LabVIEW: thêm ACK/heartbeat và timeout mất kết nối. Ghi log sự kiện. Có thể thay OPC DA bằng **OPC UA** hoặc MC Protocol.
 - Nâng cấp nhận diện: thêm hình dạng (approxPolyDP), hoặc YOLO-nano khi vật không phân biệt được chỉ bằng màu.
+
+## 🔐 Lỗ hổng còn tồn tại & hướng khắc phục (dành cho người tải về sử dụng)
+
+> Đánh giá tĩnh mã nguồn ngày 13/12/2026. Dự án phục vụ **học tập**, chưa được kiểm thử bảo mật để dùng trong môi trường thật. Nếu tải về sử dụng, hãy đọc bảng dưới và khắc phục các mục 🔴 trước khi triển khai.
+
+| # | Lỗ hổng | Vị trí | Mức | Rủi ro | Cách khắc phục |
+|:-:|---|---|:-:|---|---|
+| 1 | OPC (`GX3OPC.lvlib`) không phân quyền, PLC điều khiển cơ cấu thật | `labview/` | 🔴 Cao | Ai truy cập được máy LabVIEW/OPC có thể ghi `OPERATE`/`DECISION` cho PLC | Giữ LabVIEW + OPC trên máy riêng, mạng riêng; thêm E-STOP phần cứng cho băng tải |
+| 2 | Gói UDP gửi quyết định phân loại không xác thực | `python/camera.py` (`sendto` → cổng 9000) | 🟠 Trung bình | Máy khác trong mạng gửi gói UDP giả tới LabVIEW là đổi được thùng phân loại / kích hoạt PLC | LabVIEW chỉ nhận gói từ IP của máy Python; thêm mã bí mật/HMAC và số thứ tự vào gói |
+| 3 | Chế độ *FAIL* gửi `ERROR` nhưng PLC có thể bỏ qua | `camera.py` + ladder PLC | 🟠 Trung bình | Nếu PLC không xử lý mã lỗi, sản phẩm vẫn đi vào thùng mặc định | PLC đưa sản phẩm vào thùng loại bỏ khi nhận lỗi hoặc khi quá thời gian không có gói |
+| 4 | Địa chỉ đích mặc định `0.0.0.0` | `python/camera.py` (`DEFAULT_UDP_IP`, `DEFAULT_DB_IP`) | 🟡 Thấp | `0.0.0.0` không phải địa chỉ đích hợp lệ → gửi lỗi nếu quên sửa | Đặt mặc định `127.0.0.1` hoặc IP thật của máy LabVIEW |
+
+### ✅ Checklist trước khi chạy
+
+- [ ] Sửa IP đích UDP/TCP cho đúng máy LabVIEW.
+- [ ] Chạy trong mạng riêng của dây chuyền, có E-STOP.
 
 ---
 *Bài tập/đồ án tích hợp Python – LabVIEW – PLC · Python 3, OpenCV, Tkinter, UDP/TCP, LabVIEW 2019 DSC, Mitsubishi OPC.*
