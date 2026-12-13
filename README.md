@@ -9,33 +9,58 @@ Mô phỏng một **trạm phân loại sản phẩm theo màu**:
 
 ## 👥 Sinh viên thực hiện
 
-| STT | Họ và tên |
-|:-:|---|
-| 1 | Lại Đỗ Minh Quân |
-| 2 | Nguyễn Vũ Thanh |
-| 3 | Hồ Ấn Triệu |
-| 4 | Nguyễn Thị Thủy Tiên |
+| STT | Họ và tên | GitHub |
+|:-:|---|---|
+| 1 | Lại Đỗ Minh Quân | [@MinhQuan1411](https://github.com/MinhQuan1411) |
+| 2 | Nguyễn Vũ Thanh | [@JustStarbon112](https://github.com/JustStarbon112) |
+| 3 | Hồ Ấn Triệu | [@HoAnTrieu](https://github.com/HoAnTrieu) |
+| 4 | Nguyễn Thị Thủy Tiên | [@ohgum998-max](https://github.com/ohgum998-max) |
 
 ## 1. Kiến trúc
 
+```mermaid
+flowchart TB
+    subgraph PY["🐍 python/camera.py – Robot Sorting Simulator 640×360"]
+        direction LR
+        W["📷 Webcam"] --> GB["GaussianBlur 5×5<br/>→ HSV"] --> IR["inRange<br/>đỏ ×2 dải · xanh lá · xanh dương"] --> MO["OR 3 mask<br/>Open ×1 + Close ×2 (5×5)"] --> CT["Contour lớn nhất<br/>≥ 1 % ảnh"] --> CL["Màu = mask nhiều điểm ảnh nhất<br/>→ confidence → thùng đích"]
+    end
+    subgraph LV["🧩 labview/PythonToLabview.vi – LabVIEW 2019"]
+        UR["UDP Read<br/>Scan From String"]
+        GUI["🖥️ Giao diện<br/>CanhTay.ctl · Sel-basket.ctl · POWER-button.ctl"]
+        SV["Shared Variables OPC1/Dev04/BaiTap<br/>DECISION · STATUS · OPERATE · ERRO-CODE"]
+    end
+    DB["🗄️ DB service :9100<br/>không có trong repo"]
+    PLC["🏭 PLC"]
+    CL -->|"UDP :9000 · mỗi 2 giây"| UR
+    CL -->|"TCP JSON :9100"| DB
+    UR --> GUI
+    UR --> SV --> PLC
+
+    classDef input fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    classDef ctrl fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20
+    classDef comm fill:#FFF8E1,stroke:#F9A825,stroke-width:2px,color:#E65100
+    classDef proc fill:#EDE7F6,stroke:#5E35B1,stroke-width:2px,color:#311B92
+    classDef store fill:#E0F7FA,stroke:#00ACC1,stroke-width:2px,color:#006064
+    classDef out fill:#FFEBEE,stroke:#E53935,stroke-width:2px,color:#B71C1C
+    class W input
+    class GB,IR,MO,CT,CL proc
+    class UR,SV comm
+    class GUI out
+    class DB store
+    class PLC ctrl
+    style PY fill:#F8FAFC,stroke:#94A3B8,stroke-width:1px,stroke-dasharray:5 3,color:#334155
+    style LV fill:#F8FAFC,stroke:#94A3B8,stroke-width:1px,stroke-dasharray:5 3,color:#334155
 ```
- ┌──────────────── python/camera.py (Robot Sorting Simulator, 640×360) ────────────────┐
- │ Webcam ─► GaussianBlur 5×5 ─► HSV ─► inRange (đỏ ×2 dải, xanh lá, xanh dương)        │
- │        ─► OR 3 mask ─► Open ×1 + Close ×2 (kernel 5×5) ─► contour lớn nhất ≥ 1 % ảnh   │
- │        ─► màu = mask nhiều điểm ảnh nhất trong bbox ─► confidence ─► thùng đích        │
- │  Mỗi 2 giây:                                                                        │
- │    UDP  "R01 2026-03-11_15:46:00 SORTING red red_bin success 0.99"  ──► LabVIEW :9000  │
- │    TCP  {"robot_id":"R01", ..., "confidence":0.99}\n                ──► DB service :9100│
- └─────────────────────────────────────────────────────────────────────────────────────┘
-                     │ UDP                                          │ TCP/JSON
-                     ▼                                              ▼
- ┌──── labview/PythonToLabview.vi (LabVIEW 2019) ────┐        (dịch vụ lưu DB – không có trong repo)
- │ UDP Read ─► Scan From String                       │
- │   "%s %<%Y-%m-%d_%H:%M:%S>T %s %s %s %s %f"         │
- │ ─► giao diện: cánh tay (CanhTay.ctl), giỏ (Sel-basket.ctl), nút nguồn (POWER-button.ctl)
- │ ─► Shared Variables OPC1/Dev04/BaiTap: DECISION, STATUS, OPERATE, ERRO-CODE ─► PLC   │
- └────────────────────────────────────────────────────┘
-```
+
+Định dạng gói tin:
+
+| Kênh | Ví dụ |
+|---|---|
+| UDP → LabVIEW :9000 | `R01 2026-03-11_15:46:00 SORTING red red_bin success 0.99` |
+| LabVIEW `Scan From String` | `%s %<%Y-%m-%d_%H:%M:%S>T %s %s %s %s %f` |
+| TCP → DB service :9100 | `{"robot_id":"R01", ..., "confidence":0.99}\n` |
+
+<sub>🟦 Đầu vào / cảm biến · 🟩 Vi điều khiển / bộ điều khiển · 🟨 Truyền thông · 🟪 Xử lý / AI · 🩵 Lưu trữ / Cloud · 🟥 Đầu ra / cơ cấu chấp hành</sub>
 
 ### Ngưỡng HSV (OpenCV: H 0–180)
 | Màu | H | S | V |
